@@ -1,0 +1,55 @@
+plugins { id 'com.android.application' }
+
+// Every release must be signed with the same key, or Android refuses to install it over the old one.
+// The key's location and passwords live in the gitignored local.properties (upsign.*); builds without
+// them fall back to the machine's debug key.
+def localProps = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+def pinnedKey = localProps.getProperty('upsign.store')
+
+android {
+    namespace = 'dev.voidwager.upright'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'dev.voidwager.upright'
+        minSdk = 33
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+    buildFeatures { buildConfig = true }
+    signingConfigs {
+        pinned {
+            if (pinnedKey != null) {
+                storeFile = file(pinnedKey)
+                storePassword = localProps.getProperty('upsign.storePassword')
+                keyAlias = localProps.getProperty('upsign.alias')
+                keyPassword = localProps.getProperty('upsign.keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = pinnedKey != null ? signingConfigs.pinned : signingConfigs.debug
+        }
+        debug {
+            if (pinnedKey != null) signingConfig = signingConfigs.pinned
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds = false }
+}
+
+dependencies {
+    def camerax = '1.4.2'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-view:$camerax"
+    implementation 'com.google.zxing:core:3.5.3'
+}
